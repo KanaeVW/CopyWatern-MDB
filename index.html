@@ -1,1193 +1,389 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ระบบบันทึกมิเตอร์น้ำ-ไฟ | โครงการ เอิร์น บาย แอล.พี.เอ็น</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts: Prompt & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Tesseract.js OCR Library -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Prompt', 'Inter', 'sans-serif'],
-                        mono: ['Inter', 'monospace'],
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        /* Custom Scrollbar for horizontal tabs */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        
-        /* Smooth transitions */
-        .theme-transition {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        /* Custom Range Slider */
-        input[type=range] {
-            -webkit-appearance: none;
-            background: transparent;
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 20px;
-            width: 20px;
-            border-radius: 50%;
-            background: #2563eb;
-            cursor: pointer;
-            margin-top: -6px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 8px;
-            cursor: pointer;
-            background: #e2e8f0;
-            border-radius: 4px;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>บันทึกค่ามิเตอร์ประจำวัน - Earn by L.P.N.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #cropContainer { touch-action: none; user-select: none; -webkit-user-select: none; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased selection:bg-blue-200">
+<body class="pb-24 text-gray-800">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
-
-    <!-- Header Section -->
-    <header id="app-header" class="bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md sticky top-0 z-30 theme-transition">
-        <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
-                    <i id="header-icon" class="fa-solid fa-droplet text-2xl"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg sm:text-xl leading-tight">บันทึกค่ามิเตอร์ประจำวัน</h1>
-                    <p class="text-xs sm:text-sm text-white/85 font-light">โครงการ เอิร์น บาย แอล.พี.เอ็น (Earn by L.P.N.)</p>
-                </div>
-            </div>
-            <div class="text-right">
-                <div id="current-date-badge" class="bg-black/20 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium backdrop-blur-sm">
-                    <!-- Date injected by JS -->
-                </div>
-            </div>
+  <!-- Header -->
+  <header id="appHeader" class="bg-gradient-to-r from-sky-600 to-blue-700 text-white p-4 shadow-md transition-colors duration-300 sticky top-0 z-30">
+    <div class="max-w-lg mx-auto">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h1 class="text-lg font-bold flex items-center gap-2">
+            <span id="headerIcon">💧</span> บันทึกค่ามิเตอร์ประจำวัน
+          </h1>
+          <p class="text-xs opacity-90">โครงการ เอิร์น บาย แอล.พี.เอ็น (Earn by L.P.N.)</p>
         </div>
-
-        <!-- Mode Switcher (Water vs Electric) -->
-        <div class="max-w-4xl mx-auto px-4 pb-3">
-            <div class="grid grid-cols-2 gap-2 bg-black/15 p-1.5 rounded-2xl backdrop-blur-sm">
-                <button id="btn-mode-water" onclick="switchMode('water')" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base sm:text-lg bg-white text-blue-600 shadow-sm theme-transition">
-                    <i class="fa-solid fa-droplet"></i>
-                    <span>มิเตอร์น้ำ</span>
-                    <span id="badge-water-count" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold">0/11</span>
-                </button>
-                <button id="btn-mode-electric" onclick="switchMode('electric')" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base sm:text-lg text-white hover:bg-white/10 theme-transition">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>มิเตอร์ไฟ</span>
-                    <span id="badge-electric-count" class="text-xs bg-white/20 text-white px-2 py-0.5 rounded-full font-bold">0/13</span>
-                </button>
-            </div>
+        <div class="bg-black/20 px-3 py-1.5 rounded-xl text-right">
+          <input type="date" id="recordDate" class="bg-transparent text-white text-xs font-semibold outline-none cursor-pointer" />
         </div>
-    </header>
+      </div>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 space-y-6">
-
-        <!-- Step 1: Meter Location Selector -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="font-semibold text-base sm:text-lg flex items-center gap-2 text-slate-700">
-                    <span id="step1-badge" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">1</span>
-                    เลือกจุดมิเตอร์ที่ต้องการจด
-                </h2>
-                <div class="flex items-center gap-3 text-xs text-slate-500">
-                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> จดแล้ว</span>
-                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block"></span> ยังไม่จด</span>
-                </div>
-            </div>
-
-            <!-- Grid of Meter Locations -->
-            <div id="meter-locations-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                <!-- Buttons generated dynamically by JS -->
-            </div>
-        </section>
-
-        <!-- Step 2: Camera / Upload & OCR Processing -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="font-semibold text-base sm:text-lg flex items-center gap-2 text-slate-700">
-                    <span id="step2-badge" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">2</span>
-                    ถ่ายภาพหน้าปัดมิเตอร์
-                </h2>
-                <span id="selected-meter-label" class="text-sm font-bold px-3 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
-                    Main ABC
-                </span>
-            </div>
-
-            <!-- Action Buttons for Camera / Gallery -->
-            <div id="camera-triggers" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                <button type="button" onclick="openLiveCamera()" id="btn-open-camera" class="flex items-center justify-center gap-3 py-4 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-base shadow-sm theme-transition">
-                    <i class="fa-solid fa-camera text-xl"></i>
-                    <span>เปิดกล้องถ่ายรูป (สแกนตัวเลข)</span>
-                </button>
-                
-                <label for="file-upload" class="flex items-center justify-center gap-3 py-4 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-700 font-semibold text-base border border-slate-300 cursor-pointer theme-transition">
-                    <i class="fa-solid fa-images text-xl text-slate-500"></i>
-                    <span>เลือกรูปจากอัลบั้ม / กล้องมือถือ</span>
-                </label>
-                <input type="file" id="file-upload" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
-            </div>
-
-            <!-- Live Camera Viewfinder (Hidden by default) -->
-            <div id="live-camera-container" class="hidden relative rounded-2xl overflow-hidden bg-black mb-4 shadow-inner">
-                <video id="camera-video" autoplay playsinline class="w-full h-72 sm:h-80 object-cover"></video>
-                
-                <!-- Viewfinder Target Guide Overlay -->
-                <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-                    <div class="w-4/5 max-w-xs h-24 border-2 border-dashed border-yellow-400 rounded-xl bg-yellow-400/10 flex items-center justify-center relative shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]">
-                        <span class="text-yellow-300 text-xs font-medium bg-black/60 px-2 py-0.5 rounded">วางตัวเลขให้อยู่ในกรอบนี้</span>
-                        <!-- Corner brackets -->
-                        <div class="absolute -top-1 -left-1 w-4 h-4 border-t-4 border-l-4 border-yellow-400 rounded-tl"></div>
-                        <div class="absolute -top-1 -right-1 w-4 h-4 border-t-4 border-r-4 border-yellow-400 rounded-tr"></div>
-                        <div class="absolute -bottom-1 -left-1 w-4 h-4 border-b-4 border-l-4 border-yellow-400 rounded-bl"></div>
-                        <div class="absolute -bottom-1 -right-1 w-4 h-4 border-b-4 border-r-4 border-yellow-400 rounded-br"></div>
-                    </div>
-                </div>
-
-                <!-- Camera Controls -->
-                <div class="absolute bottom-3 inset-x-0 flex items-center justify-center gap-4 px-4">
-                    <button type="button" onclick="closeLiveCamera()" class="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white px-4 py-2.5 rounded-xl font-medium text-sm">
-                        <i class="fa-solid fa-xmark mr-1"></i> ยกเลิก
-                    </button>
-                    <button type="button" onclick="captureFromLiveCamera()" class="bg-white text-slate-900 hover:bg-slate-100 active:scale-95 px-6 py-3 rounded-full font-bold text-base shadow-lg flex items-center gap-2">
-                        <i class="fa-solid fa-camera text-blue-600"></i> ถ่ายภาพ
-                    </button>
-                </div>
-            </div>
-
-            <!-- Image Preview & Interactive Crop / Enhancement Workspace -->
-            <div id="image-workspace" class="hidden space-y-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                        <i class="fa-solid fa-crop-simple mr-1"></i> ลากคลุมเฉพาะแถบตัวเลขเพื่อความแม่นยำ
-                    </span>
-                    <button type="button" onclick="resetWorkspace()" class="text-xs text-rose-600 hover:underline font-medium">
-                        <i class="fa-solid fa-trash-can mr-1"></i> ลบรูปนี้
-                    </button>
-                </div>
-
-                <!-- Interactive Canvas Container -->
-                <div class="relative w-full bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center select-none touch-none" id="canvas-wrapper">
-                    <canvas id="preview-canvas" class="max-w-full max-h-72 block cursor-crosshair"></canvas>
-                </div>
-
-                <!-- Image Adjustment Controls (Contrast & Grayscale for Meter Dials) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex flex-col gap-1">
-                        <div class="flex justify-between text-xs font-medium text-slate-600">
-                            <span>ความคมชัด (Contrast)</span>
-                            <span id="contrast-val">130%</span>
-                        </div>
-                        <input type="range" id="contrast-slider" min="80" max="250" value="130" oninput="applyImageFilters()">
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="btn-toggle-bw" onclick="toggleGrayscale()" class="flex-1 h-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-50">
-                            <i class="fa-solid fa-circle-half-stroke"></i>
-                            <span>โหมดขาว-ดำ (ช่วยอ่านเลข)</span>
-                        </button>
-                        <button type="button" onclick="runOCR()" id="btn-rescan" class="py-2.5 px-4 h-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i>
-                            <span>สแกนใหม่</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- OCR Status Progress Bar -->
-            <div id="ocr-status-box" class="hidden mt-3 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-3">
-                <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-xl"></i>
-                <div class="flex-1">
-                    <p id="ocr-status-text" class="text-sm font-semibold text-indigo-900">กำลังวิเคราะห์ตัวเลขจากภาพ...</p>
-                    <div class="w-full bg-indigo-200 rounded-full h-1.5 mt-1.5 overflow-hidden">
-                        <div id="ocr-progress-bar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-300" style="width: 15%"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Step 3: Verify & Save Meter Reading -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="font-semibold text-base sm:text-lg flex items-center gap-2 text-slate-700">
-                    <span id="step3-badge" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">3</span>
-                    ตรวจสอบและบันทึกตัวเลข
-                </h2>
-                <span id="previous-reading-hint" class="text-xs text-slate-500"></span>
-            </div>
-
-            <form id="meter-form" onsubmit="saveReading(event)" class="space-y-4">
-                <div>
-                    <label for="meter-value-input" class="block text-xs font-medium text-slate-500 mb-1">
-                        เลขมิเตอร์ที่อ่านได้ (แก้ไขตัวเลขได้ทันทีหากแสงสะท้อน)
-                    </label>
-                    <div class="relative">
-                        <input type="text" inputmode="decimal" id="meter-value-input" required placeholder="00000.0" 
-                            class="w-full text-center font-mono font-bold text-3xl sm:text-4xl tracking-wider py-4 px-4 rounded-2xl border-2 border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none bg-slate-50 text-slate-900 transition-all">
-                        <button type="button" onclick="clearInput()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-2" title="ล้างตัวเลข">
-                            <i class="fa-solid fa-circle-xmark text-xl"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="meter-note-input" class="block text-xs font-medium text-slate-500 mb-1">
-                        หมายเหตุเพิ่มเติม (ถ้ามี เช่น มิเตอร์หมุนช้า, ตู้ล็อค)
-                    </label>
-                    <input type="text" id="meter-note-input" placeholder="ระบุหมายเหตุ (ไม่บังคับ)" 
-                        class="w-full text-sm py-2.5 px-3.5 rounded-xl border border-slate-300 focus:border-blue-500 outline-none">
-                </div>
-
-                <button type="submit" id="btn-save-record" class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-lg shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 theme-transition">
-                    <i class="fa-solid fa-circle-check text-xl"></i>
-                    <span>บันทึกข้อมูล (<span id="save-btn-meter-name">Main ABC</span>)</span>
-                </button>
-            </form>
-        </section>
-
-        <!-- Step 4: Daily Records History & Export -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
-                <div>
-                    <h2 class="font-bold text-lg text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-clipboard-list text-slate-500"></i>
-                        รายการที่บันทึกแล้ว
-                    </h2>
-                    <p class="text-xs text-slate-500">เลือกดูข้อมูลย้อนหลังและส่งออกรายงาน</p>
-                </div>
-                
-                <!-- Date Filter -->
-                <div class="flex items-center gap-2">
-                    <label for="history-date-filter" class="text-xs font-medium text-slate-600">วันที่:</label>
-                    <input type="date" id="history-date-filter" onchange="renderHistory()" class="text-sm font-medium border border-slate-300 rounded-xl px-3 py-1.5 bg-slate-50 focus:border-blue-500 outline-none">
-                </div>
-            </div>
-
-            <!-- Export Actions -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
-                <button type="button" onclick="copyLineSummary()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#06C755] hover:bg-[#05b34c] active:scale-[0.99] text-white font-semibold text-sm shadow-sm theme-transition">
-                    <i class="fa-brands fa-line text-xl"></i>
-                    <span>คัดลอกสรุปส่งเข้ากลุ่ม LINE</span>
-                </button>
-                <button type="button" onclick="exportToCSV()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-semibold text-sm shadow-sm theme-transition">
-                    <i class="fa-solid fa-file-excel text-lg text-emerald-400"></i>
-                    <span>ดาวน์โหลดไฟล์ Excel (CSV)</span>
-                </button>
-            </div>
-
-            <!-- History List Container -->
-            <div id="history-list" class="space-y-3">
-                <!-- Records injected here -->
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Image Modal for Viewing Full Thumbnail -->
-    <div id="image-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeImageModal()">
-        <div class="relative max-w-lg w-full bg-white rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
-            <div class="p-3 bg-slate-900 text-white flex justify-between items-center">
-                <span id="modal-image-title" class="font-semibold text-sm">ภาพถ่ายมิเตอร์</span>
-                <button onclick="closeImageModal()" class="text-white/80 hover:text-white p-1">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
-            <img id="modal-image-src" src="" alt="Meter Full Image" class="w-full h-auto max-h-[75vh] object-contain bg-black">
-        </div>
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-2 gap-2 bg-black/20 p-1 rounded-xl">
+        <button id="btnModeWater" onclick="switchMode('water')" class="py-2 px-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow transition">
+          💧 มิเตอร์น้ำ <span id="waterBadge" class="text-xs bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded-full">0/11</span>
+        </button>
+        <button id="btnModeElec" onclick="switchMode('elec')" class="py-2 px-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-1.5 text-white/90 hover:bg-white/10 transition">
+          ⚡ มิเตอร์ไฟ <span id="elecBadge" class="text-xs bg-white/20 text-white px-1.5 py-0.5 rounded-full">0/13</span>
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- Custom Confirmation Modal -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
-            <div class="flex items-center gap-3 text-rose-600">
-                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
-                </div>
-                <h3 class="font-bold text-lg text-slate-800">ยืนยันการลบข้อมูล</h3>
-            </div>
-            <p id="confirm-modal-msg" class="text-sm text-slate-600">คุณต้องการลบรายการบันทึกมิเตอร์นี้ใช่หรือไม่?</p>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
-                <button type="button" id="confirm-modal-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white">ลบข้อมูล</button>
-            </div>
+  <main class="max-w-lg mx-auto p-3 space-y-4">
+
+    <!-- Step 1: Select Meter Location -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+      <div class="flex justify-between items-center mb-2.5">
+        <h2 class="text-sm font-bold text-gray-700 flex items-center gap-2">
+          <span id="step1Badge" class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">1</span>
+          เลือกจุดมิเตอร์
+        </h2>
+        <span id="selectedMeterLabel" class="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">Main ABC</span>
+      </div>
+      <div id="meterButtonsGrid" class="grid grid-cols-3 gap-2"></div>
+    </section>
+
+    <!-- Step 2: Camera / Image & 7-Segment OCR -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-bold text-gray-700 flex items-center gap-2">
+          <span id="step2Badge" class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">2</span>
+          ถ่ายรูป / เลือกรูปหน้าปัดมิเตอร์
+        </h2>
+        <button id="btnClearImg" onclick="clearImage()" class="hidden text-xs text-rose-600 font-medium hover:underline">🗑️ ลบรูปนี้</button>
+      </div>
+
+      <!-- Upload / Camera Triggers -->
+      <div id="uploadControls" class="grid grid-cols-2 gap-2.5">
+        <label class="cursor-pointer bg-slate-800 hover:bg-slate-900 text-white py-3 px-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+          📷 ถ่ายรูปมิเตอร์
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
+        </label>
+        <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-800 py-3 px-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2 border border-slate-200 active:scale-95 transition">
+          🖼️ เลือกจากอัลบั้ม
+          <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+        </label>
+      </div>
+
+      <!-- Crop & Image Workspace -->
+      <div id="imageWorkspace" class="hidden space-y-3">
+        <div class="flex items-center justify-between text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
+          <span>✂️ <b>ลากนิ้วคลุมเฉพาะตัวเลข</b> บนรูปด้านล่าง</span>
+          <button onclick="resetCropBox()" class="underline font-semibold ml-2">รีเซ็ตกรอบ</button>
         </div>
-    </div>
 
-    <!-- Hidden Canvas for Processing -->
-    <canvas id="process-canvas" class="hidden"></canvas>
+        <!-- Interactive Image Container -->
+        <div id="cropContainer" class="relative w-full bg-black rounded-xl overflow-hidden flex items-center justify-center border border-gray-300">
+          <img id="previewImg" class="w-full h-auto block select-none pointer-events-none" alt="Meter Preview" />
+          <!-- Selection Box -->
+          <div id="cropBox" class="absolute border-2 border-yellow-400 bg-yellow-300/15 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] pointer-events-none" style="left: 15%; top: 35%; width: 70%; height: 25%;">
+            <div class="absolute -top-5 left-0 bg-yellow-400 text-black text-[10px] font-bold px-1.5 py-0.5 rounded-t">กรอบอ่านเลข</div>
+          </div>
+        </div>
 
-    <script>
-        // ==========================================
-        // 1. CONFIGURATION & STATE
-        // ==========================================
-        const METER_CONFIG = {
-            water: {
-                label: 'มิเตอร์น้ำ',
-                unit: 'ลบ.ม.',
-                items: [
-                    'Main ABC', 'Main D', 'Main CH', 'CH-A1', 
-                    'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'เครื่องซักผ้า F'
-                ]
-            },
-            electric: {
-                label: 'มิเตอร์ไฟ',
-                unit: 'kWh',
-                items: [
-                    'อาคาร A1', 'อาคาร A2', 'อาคาร B1', 'อาคาร B2', 
-                    'อาคาร C1', 'อาคาร C2', 'อาคาร D', 
-                    'บ่อบำบัดอาคาร D', 'บ่อบำบัดอาคาร F', 
-                    'บ่อบำบัดอาคาร A1', 'บ่อบำบัดอาคาร A2', 
-                    'บ่อบำบัดอาคาร B2', 'บ่อบำบัดอาคาร C2'
-                ]
-            }
+        <!-- OCR Tuning Controls -->
+        <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input type="checkbox" id="chkSevenSeg" checked onchange="runOCR()" class="w-4 h-4 rounded text-indigo-600" />
+              🔗 โหมดเลขดิจิทัล 7-Segment (เชื่อมขีดตัวเลข)
+            </label>
+            <label class="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input type="checkbox" id="chkInvert" onchange="runOCR()" class="w-4 h-4 rounded text-indigo-600" />
+              กลับสี (พื้นมืด/เลขสว่าง)
+            </label>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-gray-600 mb-1">
+              <span>ความเข้มเส้น (Threshold)</span>
+              <span id="thresholdVal" class="font-bold">135</span>
+            </div>
+            <input type="range" id="thresholdSlider" min="60" max="210" value="135" oninput="document.getElementById('thresholdVal').innerText=this.value" onchange="runOCR()" class="w-full accent-indigo-600" />
+          </div>
+
+          <!-- Processed Preview + Rescan Button -->
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-gray-500">ภาพที่ส่งอ่าน:</span>
+              <canvas id="processedPreview" class="h-9 max-w-[150px] border border-gray-300 rounded bg-white"></canvas>
+            </div>
+            <button onclick="runOCR()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-1 active:scale-95 transition">
+              🪄 สแกนใหม่
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: Verify & Save -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-bold text-gray-700 flex items-center gap-2">
+          <span id="step3Badge" class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">3</span>
+          ตรวจสอบและบันทึกตัวเลข
+        </h2>
+        <span id="ocrStatus" class="text-xs font-medium text-indigo-600"></span>
+      </div>
+
+      <div class="relative">
+        <input type="text" inputmode="decimal" id="meterValueInput" placeholder="0.0" class="w-full text-center text-3xl font-bold tracking-wider py-3.5 px-10 bg-gray-50 border-2 border-gray-200 focus:border-blue-500 focus:bg-white rounded-xl outline-none transition" />
+        <button onclick="document.getElementById('meterValueInput').value=''; document.getElementById('meterValueInput').focus();" class="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-gray-200 text-gray-600 text-xs flex items-center justify-center hover:bg-gray-300">✕</button>
+      </div>
+      <p id="rawOcrHint" class="text-[11px] text-gray-400 text-center hidden"></p>
+
+      <input type="text" id="meterNoteInput" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี เช่น มิเตอร์หมุนช้า, ตู้ล็อค)" class="w-full text-sm px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-blue-400" />
+
+      <button id="btnSaveRecord" onclick="saveRecord()" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md active:scale-[0.99] transition text-base">
+        💾 บันทึกค่ามิเตอร์จุดนี้
+      </button>
+    </section>
+
+    <!-- Step 4: Daily Summary & Export -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-sm font-bold text-gray-700">📋 รายการที่บันทึกแล้ววันนี้</h2>
+        <button onclick="clearTodayRecords()" class="text-xs text-rose-500 hover:underline">ล้างข้อมูลวันนี้</button>
+      </div>
+
+      <div id="recordsList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+        <button onclick="copyLineReport()" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+          📋 คัดลอกส่ง LINE
+        </button>
+        <button onclick="exportCSV()" class="py-2.5 px-3 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+          📊 โหลดไฟล์ Excel (CSV)
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const WATER_METERS = ['Main ABC', 'Main D', 'Main CH', 'CH-A1', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'เครื่องซักผ้า F'];
+    const ELEC_METERS = [
+      'อาคาร A1', 'อาคาร A2', 'อาคาร B1', 'อาคาร B2', 'อาคาร C1', 'อาคาร C2', 'อาคาร D',
+      'บ่อบำบัดอาคาร D', 'บ่อบำบัดอาคาร F', 'บ่อบำบัดอาคาร A1', 'บ่อบำบัดอาคาร A2', 'บ่อบำบัดอาคาร B2', 'บ่อบำบัดอาคาร C2'
+    ];
+
+    let currentMode = 'water';
+    let selectedMeter = WATER_METERS[0];
+    let currentImageObj = null;
+    let currentThumbnail = '';
+    let tesseractWorker = null;
+
+    // Crop box percentages (0 to 1) relative to displayed image
+    let cropRect = { x: 0.15, y: 0.35, w: 0.70, h: 0.25 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+
+    // Initialize Date
+    const dateInput = document.getElementById('recordDate');
+    const todayStr = new Date().toLocaleDateString('en-CA');
+    dateInput.value = todayStr;
+    dateInput.addEventListener('change', () => { renderMeterButtons(); renderRecordsList(); });
+
+    // Initialize Tesseract Worker
+    async function initWorker() {
+      if (!tesseractWorker) {
+        tesseractWorker = await Tesseract.createWorker('eng');
+        await tesseractWorker.setParameters({
+          tessedit_char_whitelist: '0123456789.',
+          tessedit_pageseg_mode: '7' // Single text line
+        });
+      }
+      return tesseractWorker;
+    }
+    initWorker();
+
+    function getStorageKey() {
+      return `lpn_meter_logs_${dateInput.value}`;
+    }
+
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(getStorageKey())) || { water: {}, elec: {} };
+      } catch {
+        return { water: {}, elec: {} };
+      }
+    }
+
+    function saveRecordsToStorage(data) {
+      localStorage.setItem(getStorageKey(), JSON.stringify(data));
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const isWater = mode === 'water';
+      const header = document.getElementById('appHeader');
+      const btnWater = document.getElementById('btnModeWater');
+      const btnElec = document.getElementById('btnModeElec');
+      const btnSave = document.getElementById('btnSaveRecord');
+
+      if (isWater) {
+        header.className = 'bg-gradient-to-r from-sky-600 to-blue-700 text-white p-4 shadow-md transition-colors duration-300 sticky top-0 z-30';
+        document.getElementById('headerIcon').innerText = '💧';
+        btnWater.className = 'py-2 px-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-1.5 bg-white text-blue-700 shadow transition';
+        btnElec.className = 'py-2 px-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-1.5 text-white/90 hover:bg-white/10 transition';
+        btnSave.className = 'w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md active:scale-[0.99] transition text-base';
+        ['step1Badge', 'step2Badge', 'step3Badge'].forEach(id => document.getElementById(id).className = 'w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center');
+        selectedMeter = WATER_METERS[0];
+      } else {
+        header.className = 'bg-gradient-to-r from-amber-500 to-orange-600 text-white p-4 shadow-md transition-colors duration-300 sticky top-0 z-30';
+        document.getElementById('headerIcon').innerText = '⚡';
+        btnElec.className = 'py-2 px-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-1.5 bg-white text-orange-700 shadow transition';
+        btnWater.className = 'py-2 px-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-1.5 text-white/90 hover:bg-white/10 transition';
+        btnSave.className = 'w-full py-3.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl shadow-md active:scale-[0.99] transition text-base';
+        ['step1Badge', 'step2Badge', 'step3Badge'].forEach(id => document.getElementById(id).className = 'w-5 h-5 rounded-full bg-orange-600 text-white text-xs flex items-center justify-center');
+        selectedMeter = ELEC_METERS[0];
+      }
+
+      selectMeter(selectedMeter);
+    }
+
+    function selectMeter(name) {
+      selectedMeter = name;
+      const lbl = document.getElementById('selectedMeterLabel');
+      lbl.innerText = name;
+      lbl.className = currentMode === 'water'
+        ? 'text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg'
+        : 'text-xs font-semibold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-lg';
+
+      const records = getRecords()[currentMode];
+      if (records[name]) {
+        document.getElementById('meterValueInput').value = records[name].value;
+        document.getElementById('meterNoteInput').value = records[name].note || '';
+      } else {
+        document.getElementById('meterValueInput').value = '';
+        document.getElementById('meterNoteInput').value = '';
+      }
+      renderMeterButtons();
+    }
+
+    function renderMeterButtons() {
+      const list = currentMode === 'water' ? WATER_METERS : ELEC_METERS;
+      const records = getRecords();
+      const modeRecords = records[currentMode];
+      const grid = document.getElementById('meterButtonsGrid');
+
+      document.getElementById('waterBadge').innerText = `${Object.keys(records.water).length}/${WATER_METERS.length}`;
+      document.getElementById('elecBadge').innerText = `${Object.keys(records.elec).length}/${ELEC_METERS.length}`;
+
+      grid.innerHTML = list.map(name => {
+        const isSelected = name === selectedMeter;
+        const isDone = !!modeRecords[name];
+        let btnClass = 'py-2 px-2 rounded-xl text-xs font-medium border text-center transition truncate ';
+        if (isSelected) {
+          btnClass += currentMode === 'water'
+            ? 'bg-blue-600 text-white border-blue-600 shadow-sm font-bold'
+            : 'bg-orange-600 text-white border-orange-600 shadow-sm font-bold';
+        } else if (isDone) {
+          btnClass += 'bg-emerald-50 text-emerald-800 border-emerald-300';
+        } else {
+          btnClass += 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100';
+        }
+        return `<button onclick="selectMeter('${name}')" class="${btnClass}">${isDone ? '✓ ' : ''}${name}</button>`;
+      }).join('');
+    }
+
+    // Handle Image Upload
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          currentImageObj = img;
+          const preview = document.getElementById('previewImg');
+          preview.src = event.target.result;
+          document.getElementById('imageWorkspace').classList.remove('hidden');
+          document.getElementById('btnClearImg').classList.remove('hidden');
+
+          // Generate small thumbnail
+          const tCanvas = document.createElement('canvas');
+          const scale = 160 / img.width;
+          tCanvas.width = 160;
+          tCanvas.height = img.height * scale;
+          tCanvas.getContext('2d').drawImage(img, 0, 0, tCanvas.width, tCanvas.height);
+          currentThumbnail = tCanvas.toDataURL('image/jpeg', 0.6);
+
+          resetCropBox();
         };
-
-        const STORAGE_KEY = 'earn_lpn_meter_records_v1';
-
-        let state = {
-            mode: 'water', // 'water' | 'electric'
-            selectedMeter: 'Main ABC',
-            records: [],
-            currentImage: null, // HTMLImageElement
-            isGrayscale: true,
-            contrast: 130,
-            cropBox: null, // { x, y, w, h } in canvas coordinates
-            isDragging: false,
-            dragStart: { x: 0, y: 0 },
-            cameraStream: null,
-            currentThumbnailDataUrl: null
-        };
-
-        // ==========================================
-        // 2. INITIALIZATION
-        // ==========================================
-        window.onload = () => {
-            loadRecords();
-            initDates();
-            switchMode('water');
-            initCanvasEvents();
-        };
-
-        function getTodayStr() {
-            const now = new Date();
-            const offset = now.getTimezoneOffset() * 60000;
-            return new Date(now - offset).toISOString().split('T')[0];
-        }
-
-        function formatThaiDate(dateStr) {
-            const [y, m, d] = dateStr.split('-');
-            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-            return `${parseInt(d)} ${months[parseInt(m) - 1]} ${parseInt(y) + 543}`;
-        }
-
-        function initDates() {
-            const today = getTodayStr();
-            document.getElementById('current-date-badge').innerHTML = `<i class="fa-regular fa-calendar mr-1"></i> ${formatThaiDate(today)}`;
-            document.getElementById('history-date-filter').value = today;
-        }
-
-        function loadRecords() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                state.records = saved ? JSON.parse(saved) : [];
-            } catch (e) {
-                console.error('Error loading localStorage:', e);
-                state.records = [];
-            }
-        }
-
-        function persistRecords() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
-            } catch (e) {
-                showToast('พื้นที่จัดเก็บเต็ม กรุณาลบประวัติเก่าบางส่วน', 'error');
-            }
-        }
-
-        // ==========================================
-        // 3. UI MODE & METER SELECTION
-        // ==========================================
-        function switchMode(newMode) {
-            state.mode = newMode;
-            const isWater = newMode === 'water';
-
-            // Update Header & Theme Colors
-            const header = document.getElementById('app-header');
-            const headerIcon = document.getElementById('header-icon');
-            const btnWater = document.getElementById('btn-mode-water');
-            const btnElectric = document.getElementById('btn-mode-electric');
-            const badges = ['step1-badge', 'step2-badge', 'step3-badge'];
-            const btnCam = document.getElementById('btn-open-camera');
-            const meterLabel = document.getElementById('selected-meter-label');
-            const valInput = document.getElementById('meter-value-input');
-
-            if (isWater) {
-                header.className = 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md sticky top-0 z-30 theme-transition';
-                headerIcon.className = 'fa-solid fa-droplet text-2xl';
-                
-                btnWater.className = 'flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base sm:text-lg bg-white text-blue-600 shadow-sm theme-transition';
-                btnElectric.className = 'flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base sm:text-lg text-white hover:bg-white/10 theme-transition';
-                
-                badges.forEach(id => document.getElementById(id).className = 'w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold');
-                btnCam.className = 'flex items-center justify-center gap-3 py-4 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-base shadow-sm theme-transition';
-                meterLabel.className = 'text-sm font-bold px-3 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200';
-                valInput.className = 'w-full text-center font-mono font-bold text-3xl sm:text-4xl tracking-wider py-4 px-4 rounded-2xl border-2 border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none bg-slate-50 text-slate-900 transition-all';
-            } else {
-                header.className = 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md sticky top-0 z-30 theme-transition';
-                headerIcon.className = 'fa-solid fa-bolt text-2xl';
-                
-                btnElectric.className = 'flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base sm:text-lg bg-white text-orange-600 shadow-sm theme-transition';
-                btnWater.className = 'flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-base sm:text-lg text-white hover:bg-white/10 theme-transition';
-                
-                badges.forEach(id => document.getElementById(id).className = 'w-6 h-6 rounded-full bg-orange-500 text-white text-xs flex items-center justify-center font-bold');
-                btnCam.className = 'flex items-center justify-center gap-3 py-4 px-5 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-semibold text-base shadow-sm theme-transition';
-                meterLabel.className = 'text-sm font-bold px-3 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200';
-                valInput.className = 'w-full text-center font-mono font-bold text-3xl sm:text-4xl tracking-wider py-4 px-4 rounded-2xl border-2 border-slate-300 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/20 outline-none bg-slate-50 text-slate-900 transition-all';
-            }
-
-            // Select first unrecorded meter of the day, or default first
-            const items = METER_CONFIG[newMode].items;
-            const today = getTodayStr();
-            const recordedToday = state.records.filter(r => r.date === today && r.type === newMode).map(r => r.meterName);
-            const firstUnrecorded = items.find(m => !recordedToday.includes(m));
-            
-            selectMeter(firstUnrecorded || items[0]);
-            updateProgressBadges();
-            renderHistory();
-        }
-
-        function selectMeter(meterName) {
-            state.selectedMeter = meterName;
-            document.getElementById('selected-meter-label').textContent = meterName;
-            document.getElementById('save-btn-meter-name').textContent = meterName;
-
-            // Check if already recorded today to prefill or show hint
-            const today = getTodayStr();
-            const existingToday = state.records.find(r => r.date === today && r.type === state.mode && r.meterName === meterName);
-            
-            // Find last recorded value before today for reference
-            const pastRecords = state.records
-                .filter(r => r.type === state.mode && r.meterName === meterName && r.date < today)
-                .sort((a, b) => b.timestamp - a.timestamp);
-
-            const hintEl = document.getElementById('previous-reading-hint');
-            if (pastRecords.length > 0) {
-                hintEl.innerHTML = `ครั้งก่อน (${formatThaiDate(pastRecords[0].date)}): <strong class="text-slate-700">${pastRecords[0].value}</strong>`;
-            } else {
-                hintEl.textContent = '';
-            }
-
-            if (existingToday) {
-                document.getElementById('meter-value-input').value = existingToday.value;
-                document.getElementById('meter-note-input').value = existingToday.note || '';
-            } else {
-                document.getElementById('meter-value-input').value = '';
-                document.getElementById('meter-note-input').value = '';
-            }
-
-            renderMeterButtons();
-        }
-
-        function renderMeterButtons() {
-            const container = document.getElementById('meter-locations-grid');
-            const items = METER_CONFIG[state.mode].items;
-            const today = getTodayStr();
-            const isWater = state.mode === 'water';
-
-            const recordedSet = new Set(
-                state.records
-                    .filter(r => r.date === today && r.type === state.mode)
-                    .map(r => r.meterName)
-            );
-
-            container.innerHTML = items.map(name => {
-                const isSelected = name === state.selectedMeter;
-                const isDone = recordedSet.has(name);
-
-                let btnClasses = 'relative flex items-center justify-between p-3 rounded-xl border text-left font-medium text-sm sm:text-base transition-all active:scale-95 ';
-                
-                if (isSelected) {
-                    btnClasses += isWater 
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-300 font-semibold' 
-                        : 'bg-orange-500 text-white border-orange-500 shadow-md ring-2 ring-orange-300 font-semibold';
-                } else if (isDone) {
-                    btnClasses += 'bg-emerald-50/70 text-emerald-900 border-emerald-300 hover:bg-emerald-100/70';
-                } else {
-                    btnClasses += 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
-                }
-
-                const statusDot = isDone 
-                    ? `<i class="fa-solid fa-circle-check ${isSelected ? 'text-white' : 'text-emerald-500'} text-base shrink-0 ml-1.5"></i>`
-                    : `<span class="w-2.5 h-2.5 rounded-full ${isSelected ? 'bg-white/70' : 'bg-slate-300'} shrink-0 ml-1.5"></span>`;
-
-                return `
-                    <button type="button" onclick="selectMeter('${name}')" class="${btnClasses}">
-                        <span class="truncate">${name}</span>
-                        ${statusDot}
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function updateProgressBadges() {
-            const today = getTodayStr();
-            const waterDone = new Set(state.records.filter(r => r.date === today && r.type === 'water').map(r => r.meterName)).size;
-            const electricDone = new Set(state.records.filter(r => r.date === today && r.type === 'electric').map(r => r.meterName)).size;
-
-            document.getElementById('badge-water-count').textContent = `${waterDone}/${METER_CONFIG.water.items.length}`;
-            document.getElementById('badge-electric-count').textContent = `${electricDone}/${METER_CONFIG.electric.items.length}`;
-        }
-
-        // ==========================================
-        // 4. CAMERA & IMAGE HANDLING
-        // ==========================================
-        async function openLiveCamera() {
-            const container = document.getElementById('live-camera-container');
-            const video = document.getElementById('camera-video');
-
-            try {
-                if (state.cameraStream) {
-                    closeLiveCamera();
-                }
-
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { 
-                        facingMode: { ideal: 'environment' },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    },
-                    audio: false
-                });
-
-                state.cameraStream = stream;
-                video.srcObject = stream;
-                container.classList.remove('hidden');
-                document.getElementById('image-workspace').classList.add('hidden');
-            } catch (err) {
-                console.warn('Camera API fallback to file input:', err);
-                showToast('ไม่สามารถเปิดกล้องสดได้ กำลังเปิดกล้องของระบบแทน...', 'info');
-                // Fallback to native file input with capture
-                const fileInput = document.getElementById('file-upload');
-                fileInput.setAttribute('capture', 'environment');
-                fileInput.click();
-            }
-        }
-
-        function closeLiveCamera() {
-            if (state.cameraStream) {
-                state.cameraStream.getTracks().forEach(track => track.stop());
-                state.cameraStream = null;
-            }
-            document.getElementById('live-camera-container').classList.add('hidden');
-        }
-
-        function captureFromLiveCamera() {
-            const video = document.getElementById('camera-video');
-            if (!video.videoWidth) return;
-
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = video.videoWidth;
-            tempCanvas.height = video.videoHeight;
-            const ctx = tempCanvas.getContext('2d');
-            ctx.drawImage(video, 0, 0);
-
-            // Auto-crop to the center target guide region (approx 80% width, 30% height)
-            const cropW = tempCanvas.width * 0.8;
-            const cropH = tempCanvas.height * 0.32;
-            const cropX = (tempCanvas.width - cropW) / 2;
-            const cropY = (tempCanvas.height - cropH) / 2;
-
-            const croppedCanvas = document.createElement('canvas');
-            croppedCanvas.width = cropW;
-            croppedCanvas.height = cropH;
-            croppedCanvas.getContext('2d').drawImage(tempCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-
-            closeLiveCamera();
-            loadImageToWorkspace(croppedCanvas.toDataURL('image/jpeg', 0.9));
-        }
-
-        function handleFileSelect(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                loadImageToWorkspace(e.target.result);
-            };
-            reader.readAsDataURL(file);
-            event.target.value = ''; // reset input
-        }
-
-        function loadImageToWorkspace(dataUrl) {
-            const img = new Image();
-            img.onload = () => {
-                state.currentImage = img;
-                state.cropBox = null;
-                state.isGrayscale = true;
-                state.contrast = 140;
-                document.getElementById('contrast-slider').value = 140;
-                document.getElementById('contrast-val').textContent = '140%';
-                updateGrayscaleButtonUI();
-
-                // Generate lightweight thumbnail for storage
-                createThumbnail(img);
-
-                document.getElementById('image-workspace').classList.remove('hidden');
-                drawPreviewCanvas();
-                runOCR();
-            };
-            img.src = dataUrl;
-        }
-
-        function createThumbnail(img) {
-            const thumbCanvas = document.createElement('canvas');
-            const maxDim = 320;
-            let w = img.width;
-            let h = img.height;
-            if (w > h && w > maxDim) {
-                h = (h * maxDim) / w;
-                w = maxDim;
-            } else if (h > maxDim) {
-                w = (w * maxDim) / h;
-                h = maxDim;
-            }
-            thumbCanvas.width = w;
-            thumbCanvas.height = h;
-            thumbCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            state.currentThumbnailDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.65);
-        }
-
-        function resetWorkspace() {
-            state.currentImage = null;
-            state.cropBox = null;
-            state.currentThumbnailDataUrl = null;
-            document.getElementById('image-workspace').classList.add('hidden');
-            document.getElementById('ocr-status-box').classList.add('hidden');
-        }
-
-        // ==========================================
-        // 5. CANVAS PREVIEW, CROP & IMAGE FILTERS
-        // ==========================================
-        function drawPreviewCanvas() {
-            if (!state.currentImage) return;
-            const canvas = document.getElementById('preview-canvas');
-            const ctx = canvas.getContext('2d');
-            const img = state.currentImage;
-
-            // Fit image nicely into canvas
-            const maxWidth = 640;
-            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-
-            // Apply visual filters
-            ctx.filter = `contrast(${state.contrast}%) ${state.isGrayscale ? 'grayscale(100%)' : ''}`;
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            ctx.filter = 'none';
-
-            // Draw Crop Selection Box if user dragged one
-            if (state.cropBox && state.cropBox.w > 10 && state.cropBox.h > 10) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-                // Darken outside crop box
-                ctx.fillRect(0, 0, canvas.width, state.cropBox.y);
-                ctx.fillRect(0, state.cropBox.y + state.cropBox.h, canvas.width, canvas.height - (state.cropBox.y + state.cropBox.h));
-                ctx.fillRect(0, state.cropBox.y, state.cropBox.x, state.cropBox.h);
-                ctx.fillRect(state.cropBox.x + state.cropBox.w, state.cropBox.y, canvas.width - (state.cropBox.x + state.cropBox.w), state.cropBox.h);
-
-                // Highlight border
-                ctx.strokeStyle = '#facc15';
-                ctx.lineWidth = 3;
-                ctx.strokeRect(state.cropBox.x, state.cropBox.y, state.cropBox.w, state.cropBox.h);
-            }
-        }
-
-        function applyImageFilters() {
-            state.contrast = document.getElementById('contrast-slider').value;
-            document.getElementById('contrast-val').textContent = `${state.contrast}%`;
-            drawPreviewCanvas();
-        }
-
-        function toggleGrayscale() {
-            state.isGrayscale = !state.isGrayscale;
-            updateGrayscaleButtonUI();
-            drawPreviewCanvas();
-        }
-
-        function updateGrayscaleButtonUI() {
-            const btn = document.getElementById('btn-toggle-bw');
-            if (state.isGrayscale) {
-                btn.className = 'flex-1 h-full py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-800 text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2';
-            } else {
-                btn.className = 'flex-1 h-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 hover:bg-slate-50';
-            }
-        }
-
-        function initCanvasEvents() {
-            const canvas = document.getElementById('preview-canvas');
-
-            const getPos = (e) => {
-                const rect = canvas.getBoundingClientRect();
-                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                return {
-                    x: (clientX - rect.left) * (canvas.width / rect.width),
-                    y: (clientY - rect.top) * (canvas.height / rect.height)
-                };
-            };
-
-            const startDraw = (e) => {
-                if (!state.currentImage) return;
-                e.preventDefault();
-                state.isDragging = true;
-                state.dragStart = getPos(e);
-                state.cropBox = { x: state.dragStart.x, y: state.dragStart.y, w: 0, h: 0 };
-            };
-
-            const moveDraw = (e) => {
-                if (!state.isDragging) return;
-                e.preventDefault();
-                const pos = getPos(e);
-                state.cropBox = {
-                    x: Math.min(state.dragStart.x, pos.x),
-                    y: Math.min(state.dragStart.y, pos.y),
-                    w: Math.abs(pos.x - state.dragStart.x),
-                    h: Math.abs(pos.y - state.dragStart.y)
-                };
-                drawPreviewCanvas();
-            };
-
-            const endDraw = () => {
-                if (!state.isDragging) return;
-                state.isDragging = false;
-                if (state.cropBox && state.cropBox.w > 15 && state.cropBox.h > 15) {
-                    runOCR(); // Auto re-scan when crop box is drawn
-                } else {
-                    state.cropBox = null;
-                    drawPreviewCanvas();
-                }
-            };
-
-            canvas.addEventListener('mousedown', startDraw);
-            canvas.addEventListener('mousemove', moveDraw);
-            window.addEventListener('mouseup', endDraw);
-
-            canvas.addEventListener('touchstart', startDraw, { passive: false });
-            canvas.addEventListener('touchmove', moveDraw, { passive: false });
-            window.addEventListener('touchend', endDraw);
-        }
-
-        // ==========================================
-        // 6. TESSERACT.JS OCR ENGINE
-        // ==========================================
-        async function runOCR() {
-            if (!state.currentImage) return;
-
-            const statusBox = document.getElementById('ocr-status-box');
-            const statusText = document.getElementById('ocr-status-text');
-            const progressBar = document.getElementById('ocr-progress-bar');
-
-            statusBox.classList.remove('hidden');
-            statusText.textContent = 'กำลังเตรียมภาพและอ่านตัวเลข...';
-            progressBar.style.width = '20%';
-
-            try {
-                // Prepare clean processed image on hidden canvas
-                const previewCanvas = document.getElementById('preview-canvas');
-                const procCanvas = document.getElementById('process-canvas');
-                const procCtx = procCanvas.getContext('2d');
-
-                let sx = 0, sy = 0, sw = previewCanvas.width, sh = previewCanvas.height;
-                if (state.cropBox && state.cropBox.w > 15 && state.cropBox.h > 15) {
-                    sx = state.cropBox.x;
-                    sy = state.cropBox.y;
-                    sw = state.cropBox.w;
-                    sh = state.cropBox.h;
-                }
-
-                // Upscale slightly if small to improve Tesseract accuracy on 7-segment / mechanical digits
-                const scaleFactor = sw < 300 ? 2 : 1.5;
-                procCanvas.width = sw * scaleFactor;
-                procCanvas.height = sh * scaleFactor;
-
-                procCtx.fillStyle = '#FFFFFF';
-                procCtx.fillRect(0, 0, procCanvas.width, procCanvas.height);
-                procCtx.filter = `contrast(${state.contrast}%) ${state.isGrayscale ? 'grayscale(100%)' : ''}`;
-                
-                // Draw directly from original image mapped to previewCanvas coordinates
-                const ratioX = state.currentImage.width / previewCanvas.width;
-                const ratioY = state.currentImage.height / previewCanvas.height;
-
-                procCtx.drawImage(
-                    state.currentImage,
-                    sx * ratioX, sy * ratioY, sw * ratioX, sh * ratioY,
-                    0, 0, procCanvas.width, procCanvas.height
-                );
-
-                const imageDataUrl = procCanvas.toDataURL('image/png');
-
-                const worker = await Tesseract.createWorker('eng', 1, {
-                    logger: m => {
-                        if (m.status === 'recognizing text') {
-                            const pct = Math.round(30 + (m.progress * 70));
-                            progressBar.style.width = `${pct}%`;
-                            statusText.textContent = `กำลังอ่านตัวเลขหน้าปัด... ${pct}%`;
-                        }
-                    }
-                });
-
-                await worker.setParameters({
-                    tessedit_char_whitelist: '0123456789.',
-                    tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK
-                });
-
-                const { data: { text } } = await worker.recognize(imageDataUrl);
-                await worker.terminate();
-
-                // Clean extracted text (keep digits and at most one decimal point)
-                const cleaned = extractBestNumber(text);
-
-                if (cleaned) {
-                    document.getElementById('meter-value-input').value = cleaned;
-                    showToast(`อ่านตัวเลขสำเร็จ: ${cleaned}`, 'success');
-                } else {
-                    showToast('ไม่พบตัวเลขชัดเจน ลองลากกรอบคลุมตัวเลขหรือพิมพ์เอง', 'warning');
-                }
-
-            } catch (error) {
-                console.error('OCR Error:', error);
-                showToast('เกิดข้อผิดพลาดในการสแกน กรุณากรอกตัวเลขด้วยตนเอง', 'error');
-            } finally {
-                setTimeout(() => {
-                    statusBox.classList.add('hidden');
-                }, 600);
-            }
-        }
-
-        function extractBestNumber(rawText) {
-            if (!rawText) return '';
-            // Remove spaces and newlines
-            const compact = rawText.replace(/\s+/g, '');
-            // Match sequences of digits with optional decimal
-            const matches = compact.match(/\d+(\.\d+)?/g);
-            if (!matches || matches.length === 0) return '';
-            // Return the longest numeric string found (most likely the main meter reading)
-            return matches.sort((a, b) => b.length - a.length)[0];
-        }
-
-        function clearInput() {
-            const input = document.getElementById('meter-value-input');
-            input.value = '';
-            input.focus();
-        }
-
-        // ==========================================
-        // 7. SAVE & HISTORY MANAGEMENT
-        // ==========================================
-        function saveReading(event) {
-            event.preventDefault();
-            const valInput = document.getElementById('meter-value-input');
-            const noteInput = document.getElementById('meter-note-input');
-            const rawVal = valInput.value.trim();
-
-            if (!rawVal || isNaN(Number(rawVal))) {
-                showToast('กรุณากรอกตัวเลขมิเตอร์ให้ถูกต้อง', 'error');
-                valInput.focus();
-                return;
-            }
-
-            const today = getTodayStr();
-            const now = new Date();
-            const timeStr = now.toTimeString().slice(0, 5); // HH:MM
-
-            // Remove existing entry for same date, type, and meterName (overwrite update)
-            state.records = state.records.filter(
-                r => !(r.date === today && r.type === state.mode && r.meterName === state.selectedMeter)
-            );
-
-            const newRecord = {
-                id: Date.now().toString(),
-                date: today,
-                time: timeStr,
-                timestamp: now.getTime(),
-                type: state.mode,
-                meterName: state.selectedMeter,
-                value: rawVal,
-                note: noteInput.value.trim(),
-                thumbnail: state.currentThumbnailDataUrl || null
-            };
-
-            state.records.unshift(newRecord);
-            persistRecords();
-
-            showToast(`บันทึก ${state.selectedMeter} (${rawVal}) เรียบร้อยแล้ว`, 'success');
-            
-            // Reset workspace & auto-advance to next unrecorded meter
-            resetWorkspace();
-            updateProgressBadges();
-            
-            const items = METER_CONFIG[state.mode].items;
-            const recordedToday = state.records.filter(r => r.date === today && r.type === state.mode).map(r => r.meterName);
-            const nextMeter = items.find(m => !recordedToday.includes(m));
-            
-            if (nextMeter) {
-                selectMeter(nextMeter);
-            } else {
-                renderMeterButtons();
-                showToast(`จดครบทุกจุดของ${METER_CONFIG[state.mode].label}ในวันนี้แล้ว!`, 'success');
-            }
-
-            // Ensure history filter shows today
-            document.getElementById('history-date-filter').value = today;
-            renderHistory();
-        }
-
-        function renderHistory() {
-            const filterDate = document.getElementById('history-date-filter').value;
-            const listContainer = document.getElementById('history-list');
-
-            const filtered = state.records
-                .filter(r => r.date === filterDate)
-                .sort((a, b) => b.timestamp - a.timestamp);
-
-            if (filtered.length === 0) {
-                listContainer.innerHTML = `
-                    <div class="text-center py-10 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                        <i class="fa-regular fa-folder-open text-3xl text-slate-300 mb-2"></i>
-                        <p class="text-slate-500 text-sm">ยังไม่มีข้อมูลการบันทึกในวันที่ ${formatThaiDate(filterDate)}</p>
-                    </div>
-                `;
-                return;
-            }
-
-            listContainer.innerHTML = filtered.map(rec => {
-                const isWater = rec.type === 'water';
-                const badgeClass = isWater 
-                    ? 'bg-blue-100 text-blue-700 border-blue-200' 
-                    : 'bg-orange-100 text-orange-700 border-orange-200';
-                const iconClass = isWater ? 'fa-droplet' : 'fa-bolt';
-                const unit = METER_CONFIG[rec.type].unit;
-
-                const thumbHtml = rec.thumbnail 
-                    ? `<img src="${rec.thumbnail}" onclick="openImageModal('${rec.meterName} (${rec.value})', '${rec.thumbnail}')" class="w-16 h-16 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90 shrink-0" alt="Thumb">`
-                    : `<div class="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0"><i class="fa-solid fa-gauge-high text-xl"></i></div>`;
-
-                return `
-                    <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:bg-white transition-colors">
-                        ${thumbHtml}
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap mb-1">
-                                <span class="text-xs font-semibold px-2 py-0.5 rounded-md border ${badgeClass}">
-                                    <i class="fa-solid ${iconClass} mr-1"></i>${METER_CONFIG[rec.type].label}
-                                </span>
-                                <span class="font-bold text-slate-800 text-base truncate">${rec.meterName}</span>
-                                <span class="text-xs text-slate-400 ml-auto"><i class="fa-regular fa-clock mr-1"></i>${rec.time} น.</span>
-                            </div>
-                            <div class="flex items-baseline gap-2">
-                                <span class="font-mono font-bold text-xl sm:text-2xl text-slate-900">${rec.value}</span>
-                                <span class="text-xs text-slate-500 font-medium">${unit}</span>
-                            </div>
-                            ${rec.note ? `<p class="text-xs text-slate-500 mt-0.5 truncate"><i class="fa-regular fa-comment-dots mr-1"></i>${rec.note}</p>` : ''}
-                        </div>
-                        <button type="button" onclick="confirmDeleteRecord('${rec.id}', '${rec.meterName}')" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="ลบรายการ">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function confirmDeleteRecord(id, name) {
-            const modal = document.getElementById('confirm-modal');
-            document.getElementById('confirm-modal-msg').textContent = `ต้องการลบข้อมูลมิเตอร์ "${name}" ใช่หรือไม่?`;
-            modal.classList.remove('hidden');
-
-            const confirmBtn = document.getElementById('confirm-modal-btn');
-            confirmBtn.onclick = () => {
-                state.records = state.records.filter(r => r.id !== id);
-                persistRecords();
-                updateProgressBadges();
-                renderMeterButtons();
-                renderHistory();
-                closeConfirmModal();
-                showToast('ลบข้อมูลเรียบร้อยแล้ว', 'info');
-            };
-        }
-
-        function closeConfirmModal() {
-            document.getElementById('confirm-modal').classList.add('hidden');
-        }
-
-        function openImageModal(title, src) {
-            document.getElementById('modal-image-title').textContent = title;
-            document.getElementById('modal-image-src').src = src;
-            document.getElementById('image-modal').classList.remove('hidden');
-        }
-
-        function closeImageModal() {
-            document.getElementById('image-modal').classList.add('hidden');
-        }
-
-        // ==========================================
-        // 8. EXPORT: LINE SUMMARY & EXCEL CSV
-        // ==========================================
-        function copyLineSummary() {
-            const filterDate = document.getElementById('history-date-filter').value;
-            const dayRecords = state.records.filter(r => r.date === filterDate);
-
-            if (dayRecords.length === 0) {
-                showToast('ไม่มีข้อมูลสำหรับคัดลอกในวันที่เลือก', 'warning');
-                return;
-            }
-
-            let lines = [];
-            lines.push(`📋 รายงานจดมิเตอร์ประจำวัน`);
-            lines.push(`🏢 โครงการ เอิร์น บาย แอล.พี.เอ็น`);
-            lines.push(`📅 วันที่: ${formatThaiDate(filterDate)}`);
-            lines.push(`------------------------`);
-
-            // Water Section (Ordered by METER_CONFIG)
-            lines.push(`💧 มิเตอร์น้ำ (${METER_CONFIG.water.unit})`);
-            METER_CONFIG.water.items.forEach(name => {
-                const rec = dayRecords.find(r => r.type === 'water' && r.meterName === name);
-                if (rec) {
-                    lines.push(`• ${name} : ${rec.value}${rec.note ? ` (${rec.note})` : ''}`);
-                } else {
-                    lines.push(`• ${name} : -`);
-                }
-            });
-
-            lines.push(``);
-
-            // Electric Section (Ordered by METER_CONFIG)
-            lines.push(`⚡ มิเตอร์ไฟ (${METER_CONFIG.electric.unit})`);
-            METER_CONFIG.electric.items.forEach(name => {
-                const rec = dayRecords.find(r => r.type === 'electric' && r.meterName === name);
-                if (rec) {
-                    lines.push(`• ${name} : ${rec.value}${rec.note ? ` (${rec.note})` : ''}`);
-                } else {
-                    lines.push(`• ${name} : -`);
-                }
-            });
-
-            const summaryText = lines.join('\n');
-
-            // Copy using fallback-safe textarea + execCommand
-            const textarea = document.createElement('textarea');
-            textarea.value = summaryText;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast('คัดลอกสรุปลงคลิปบอร์ดแล้ว พร้อมวางใน LINE!', 'success');
-            } catch (err) {
-                showToast('ไม่สามารถคัดลอกอัตโนมัติได้', 'error');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        function exportToCSV() {
-            const filterDate = document.getElementById('history-date-filter').value;
-            const dayRecords = state.records.filter(r => r.date === filterDate);
-
-            // BOM for UTF-8 Thai support in Excel
-            let csvContent = '\uFEFF';
-            csvContent += 'วันที่,ประเภทมิเตอร์,จุดมิเตอร์,เลขมิเตอร์ที่จดได้,หน่วย,เวลาที่จด,หมายเหตุ\n';
-
-            // Export in exact standardized order of Water then Electric
-            ['water', 'electric'].forEach(type => {
-                const typeLabel = METER_CONFIG[type].label;
-                const unit = METER_CONFIG[type].unit;
-
-                METER_CONFIG[type].items.forEach(name => {
-                    const rec = dayRecords.find(r => r.type === type && r.meterName === name);
-                    const val = rec ? rec.value : '';
-                    const time = rec ? rec.time : '';
-                    const note = rec && rec.note ? `"${rec.note.replace(/"/g, '""')}"` : '';
-                    csvContent += `${filterDate},${typeLabel},"${name}",${val},${unit},${time},${note}\n`;
-                });
-            });
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', `รายงานมิเตอร์_EarnLPN_${filterDate}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-
-            showToast('ดาวน์โหลดไฟล์ Excel (CSV) เรียบร้อยแล้ว', 'success');
-        }
-
-        // ==========================================
-        // 9. TOAST NOTIFICATION SYSTEM
-        // ==========================================
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-
-            const styles = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                warning: 'bg-amber-500 text-white',
-                info: 'bg-slate-800 text-white'
-            };
-
-            const icons = {
-                success: 'fa-circle-check',
-                error: 'fa-circle-exclamation',
-                warning: 'fa-triangle-exclamation',
-                info: 'fa-circle-info'
-            };
-
-            toast.className = `${styles[type]} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium transform transition-all duration-300 translate-y-[-10px] opacity-0 pointer-events-auto`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span>${message}</span>`;
-
-            container.appendChild(toast);
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-[-10px]');
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-    </script>
-</body>
-</html>
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function clearImage() {
+      currentImageObj = null;
+      currentThumbnail = '';
+      document.getElementById('imageWorkspace').classList.add('hidden');
+      document.getElementById('btnClearImg').classList.add('hidden');
+      document.getElementById('rawOcrHint').classList.add('hidden');
+      document.getElementById('ocrStatus').innerText = '';
+    }
+
+    function resetCropBox() {
+      cropRect = { x: 0.15, y: 0.35, w: 0.70, h: 0.25 };
+      updateCropBoxUI();
+      runOCR();
+    }
+
+    function updateCropBoxUI() {
+      const box = document.getElementById('cropBox');
+      box.style.left = `${cropRect.x * 100}%`;
+      box.style.top = `${cropRect.y * 100}%`;
+      box.style.width = `${cropRect.w * 100}%`;
+      box.style.height = `${cropRect.h * 100}%`;
+    }
+
+    // Accurate Touch & Mouse Drag Selection on Mobile
+    const cropContainer = document.getElementById('cropContainer');
+    function getRelativeCoords(clientX, clientY) {
+      const rect = cropContainer.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      return { x, y };
+    }
+
+    cropContainer.addEventListener('pointerdown', (e) => {
+      if (!currentImageObj) return;
+      isDragging = true;
+      cropContainer.setPointerCapture(e.pointerId);
+      dragStart = getRelativeCoords(e.clientX, e.clientY);
+      cropRect = { x: dragStart.x, y: dragStart.y, w: 0.01, h: 0.01 };
+      updateCropBoxUI();
+    });
+
+    cropContainer.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const curr = getRelativeCoords(e.clientX, e.clientY);
+      const x = Math.min(dragStart.x, curr.x);
+      const y = Math.min(dragStart.y, curr.y);
+      const w = Math.max(0.05, Math.abs(curr.x - dragStart.x));
+      const h = Math.max(0.05, Math.abs(curr.y - dragStart.y));
+      cropRect = { x, y, w: Math.min(1 - x, w), h: Math.min(1 - y, h) };
+      updateCropBoxUI();
+    });
+
+    cropContainer.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
